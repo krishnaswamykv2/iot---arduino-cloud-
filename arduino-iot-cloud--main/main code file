@@ -1,0 +1,91 @@
+#include <DHT.h>
+
+#define DHTPIN 4
+#define DHTTYPE DHT22
+
+#define IR1 14
+#define IR2 27
+#define LED_PIN 2
+
+DHT dht(DHTPIN, DHTTYPE);
+
+// Variables
+int peopleCount = 0;
+float temperature = 0;
+float humidity = 0;
+
+// IR states
+int ir1State = 0;
+int ir2State = 0;
+
+void setup() {
+  Serial.begin(9600);
+
+  pinMode(IR1, INPUT);
+  pinMode(IR2, INPUT);
+  pinMode(LED_PIN, OUTPUT);
+
+  dht.begin();
+
+  Serial.println("Smart Room Monitoring System Started...");
+}
+
+void loop() {
+
+  // ---------- Read DHT Sensor ----------
+  temperature = dht.readTemperature();
+  humidity = dht.readHumidity();
+
+  if (isnan(temperature) || isnan(humidity)) {
+    Serial.println("Failed to read from DHT sensor!");
+  }
+
+  // ---------- People Counter Logic ----------
+  ir1State = digitalRead(IR1);
+  ir2State = digitalRead(IR2);
+
+  // Person Entering
+  if (ir1State == LOW) {
+    delay(300);
+    if (digitalRead(IR2) == LOW) {
+      peopleCount++;
+      Serial.println("Person Entered");
+      delay(1000);
+    }
+  }
+
+  // Person Exiting
+  if (ir2State == LOW) {
+    delay(300);
+    if (digitalRead(IR1) == LOW) {
+      if (peopleCount > 0) {
+        peopleCount--;
+      }
+      Serial.println("Person Exited");
+      delay(1000);
+    }
+  }
+
+  // ---------- LED Control ----------
+  if (peopleCount > 0) {
+    digitalWrite(LED_PIN, HIGH);   // Someone inside
+  } else {
+    digitalWrite(LED_PIN, LOW);    // Empty room
+  }
+
+  // ---------- Display Values ----------
+  Serial.println("----------------------------");
+  Serial.print("Temperature: ");
+  Serial.print(temperature);
+  Serial.println(" °C");
+
+  Serial.print("Humidity: ");
+  Serial.print(humidity);
+  Serial.println(" %");
+
+  Serial.print("People Inside: ");
+  Serial.println(peopleCount);
+  Serial.println("----------------------------");
+
+  delay(2000);
+}
